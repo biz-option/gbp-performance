@@ -1,6 +1,7 @@
 # インフラ構築チェックリスト(手動作業用)
 
-`gbp-performance` のローカル動作確認に必要な GCP セットアップ手順です。機密情報や本番インフラの変更を自動化・AI操作の対象から外すため、**人間が手動で**作業順に進めてください。
+`gbp-performance` のローカル動作確認に必要な GCP セットアップ手順。
+機密情報や本番インフラの変更を自動化・AI操作の対象から外すため、**人間が手動で**作業順に進めてください。
 
 ## 1. Cloud SQL (MySQL) の準備
 
@@ -19,7 +20,7 @@
      --backup-start-time=03:00 \
      --enable-bin-log
    ```
-   - インスタンス名は英小文字・数字・ハイフンのみ(アンダースコア不可)。既存のデプロイ設定(7章)と合わせるため `gbp-performance-sql-instance` で固定する。
+   - 既存のデプロイ設定(7章)と合わせるため `gbp-performance-sql-instance` で固定する。
    - `db-f1-micro`(共有コア・Enterpriseエディション)を選んでいるのは、日次バッチ(1日1回、locationあたり数件のupsertで合計100件程度)+月数回のGoogle データポータル参照、という小規模な利用実態に対してコストを最適化するため。当初 `db-perf-optimized-N-8` + `ENTERPRISE_PLUS`($1.45/時間 ≒ 月$1,000超)で作成してしまい、大幅な無駄が発生した経緯がある。
    - **無料トライアル中のプロジェクトで作成したインスタンスは、後から`gcloud sql instances patch`で`edition`/`tier`を変更できない**(`HTTPError 400: ... not allowed for Cloud SQL Free Trial Instance`)。サイズを見直したい場合は、請求先アカウントを有料アップグレードするか、目的の構成で作り直す必要がある。
 2. インスタンス内にデータベース(例: `gbp_performance`)を作成する。
