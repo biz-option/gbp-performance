@@ -174,8 +174,18 @@ gcloud scheduler jobs create http fetch-search-keywords-batch-trigger \
 
 **スケジュールは「毎月6日」を推奨**(`--schedule="0 18 6 * *"`)。理由は取得対象月の決定ロジック(`SEARCH_KEYWORDS_FETCH_DELAY_DAYS = 5`、`src/google/fetchSearchKeywordsBatch.ts`)にある: 実行日の5日前が属する月の前月までしか取得しないため、月初1日や月末に実行しても直前月のデータはまだ2か月遅れでしか取れない。月が変わってから5日経過して初めて直前月が取得対象に入るため、最短で6日に実行するのが最も新鮮なデータを取得できるタイミングになる。月次データのため、それより頻度を上げる必要はない(内部で未取得月をキャッチアップするため、多少ズレても取りこぼしはない)。
 
+## 現在の稼働状況(2026-12-01 確認)
+
+- `fetch-daily-batch`: Job・Scheduler(`fetch-daily-batch-trigger`、毎日18:00 JST)とも作成済み。Scheduler経由の自動実行で連日成功している。
+- `fetch-search-keywords-batch`: Job は 2026-08-22 に作成済みだったが、Scheduler が未作成のため一度も自動実行されていなかった。2026-11-30 に `fetch-search-keywords-batch-trigger`(毎月6日18:00 JST)を作成し、手動実行・Scheduler経由の実行とも成功を確認した。
+  - Scheduler の起動用サービスアカウントは日次と共通の `fetch-daily-batch-scheduler@oaky-gmb.iam.gserviceaccount.com`(この Job に `roles/run.invoker` を付与済み)。
+- 稼働確認コマンド(各バッチの直近の実行結果):
+  ```bash
+  gcloud run jobs executions list --job=fetch-daily-batch --project=oaky-gmb --region=asia-northeast1 --limit=10
+  gcloud run jobs executions list --job=fetch-search-keywords-batch --project=oaky-gmb --region=asia-northeast1 --limit=3
+  ```
+  1 location でも取得に失敗すると終了コード1になるため、✔ が付いていれば全 location 成功を意味する。
+
 ## 未確定・将来の課題
 
-- 上記の Cloud Scheduler / Cloud Run Job 設定は実際に作成済み(`fetch-daily-batch` Job、`fetch-daily-batch-trigger` Scheduler)。手動実行での動作確認は完了しているが、Scheduler経由の自動実行(毎日18:00 JST)はまだ実績がないため、初回実行後にログを確認すること。
 - `fetch-daily-batch` は「単一Googleアカウントのみを前提とする」設計です(`google_oauth_credentials` に2件以上登録されているとエラーで停止する)。将来、代理店ごとに別のGoogleアカウントを使う運用に変わった場合は設計の見直しが必要です。
-- `fetch-search-keywords-batch`(検索キーワードランキング月次取得)は、上記「検索キーワードランキング月次バッチを同様にデプロイする場合」の手順で Cloud Run Job・Cloud Scheduler(`fetch-search-keywords-batch-trigger`、毎月6日18:00 JST)を作成済み。Scheduler経由の自動実行はまだ実績がないため、初回実行後にログを確認すること。
